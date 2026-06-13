@@ -1,0 +1,6 @@
+{
+  "name": "MediX",
+  "description": "An interactive online medical appointment booking platform supporting English, Russian, and Chinese, with real-time doctor schedule updates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
