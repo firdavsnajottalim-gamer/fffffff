@@ -189,13 +189,7 @@ export default function App() {
   // 8. APPOINTMENT BOOKING PROCESS HANDLER
   const handleSelectCategory = (categoryKey: string) => {
     setSelectedCategoryKey(categoryKey);
-    // Auto-select first doctor of this category for rapid user onboarding
-    const associatedDocs = doctors.filter(d => d.specialtyKey === categoryKey);
-    if (associatedDocs.length > 0) {
-      setSelectedDoctor(associatedDocs[0]);
-    } else {
-      setSelectedDoctor(null);
-    }
+    setSelectedDoctor(null);
     setSelectedTime(null);
   };
 
@@ -451,72 +445,161 @@ export default function App() {
           <section className="lg:col-span-8 space-y-8" id="main-workflow-col">
             
             {/* STEP 1: Specialty departments */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm" id="box-category-selector">
-              <CategorySelector
-                specialties={specialties}
-                selectedCategory={selectedCategoryKey}
-                onSelectCategory={handleSelectCategory}
-                lang={lang}
-              />
-            </div>
-
-            {/* STEP 2: Doctor list list filters */}
-            {selectedCategoryKey && (
-              <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm" id="box-doctors-list">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-6 flex-wrap gap-2" id="doctors-list-header">
-                  <div id="dlh-left" className="flex items-center gap-2">
-                    <div>
-                      <h2 className="text-lg font-bold text-slate-900" id="doctors-list-title">
-                        {t.doctorsTitle}
-                      </h2>
-                      <p className="text-xs text-slate-400 mt-0.5" id="doctors-list-subtitle">
-                        {t.doctorsSub}{' '}
-                        <span className="font-extrabold text-blue-600">
-                          {specialties.find(s => s.key === selectedCategoryKey)?.name[lang]}
-                        </span>
-                      </p>
-                    </div>
-                    <span className="text-[10px] uppercase font-mono bg-blue-50 text-blue-600 border border-blue-100 px-2.5 py-1 rounded-full font-bold ml-2">
-                      Step 2
-                    </span>
-                  </div>
-                  <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full border border-emerald-100" id="dlh-count">
-                    {filteredDoctors.length} {lang === 'RU' ? 'Доступно' : lang === 'ZH' ? '位专家' : 'Experts'}
-                  </span>
-                </div>
-
-                {filteredDoctors.length === 0 ? (
-                  <div className="text-center py-12 text-slate-400" id="doctors-empty">
-                    <span>🏥</span>
-                    <p className="mt-2 font-medium">{t.noDoctors}</p>
-                  </div>
-                ) : (
-                  <div className="space-y-4" id="doctors-list-grid">
-                    {filteredDoctors.map(doctor => (
-                      <DoctorCard
-                        key={doctor.id}
-                        doctor={doctor}
-                        isSelected={selectedDoctor?.id === doctor.id}
-                        onSelect={() => handleSelectDoctor(doctor)}
-                        lang={lang}
-                      />
-                    ))}
-                  </div>
-                )}
+            {!selectedCategoryKey && (
+              <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm" id="box-category-selector">
+                <CategorySelector
+                  specialties={specialties}
+                  selectedCategory={selectedCategoryKey}
+                  onSelectCategory={handleSelectCategory}
+                  lang={lang}
+                />
               </div>
             )}
 
-            {/* STEP 3: Time matrix picker */}
-            {selectedCategoryKey && selectedDoctor && (
-              <SchedulePicker
-                doctor={selectedDoctor}
-                selectedDate={selectedDate}
-                selectedTime={selectedTime}
-                onSelectDate={setSelectedDate}
-                onSelectTime={setSelectedTime}
-                onConfirm={handleBookingConfirmation}
-                lang={lang}
-              />
+            {/* STEP 2 & 3 Combined Layout, handles both unselected and selected doctor flows */}
+            {selectedCategoryKey && (
+              <>
+                {!selectedDoctor ? (
+                  /* If doctor is NOT selected, show standard full doctor roster */
+                  <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm animate-fade-in" id="box-doctors-list">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-6 flex-wrap gap-2" id="doctors-list-header">
+                      <div id="dlh-left" className="flex items-center gap-2">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                setSelectedCategoryKey(null);
+                                setSelectedDoctor(null);
+                                setSelectedTime(null);
+                              }}
+                              className="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1 rounded-lg transition-all border border-slate-300 mr-2 cursor-pointer"
+                              id="btn-back-to-specs"
+                            >
+                              ← {lang === 'RU' ? 'Назад' : lang === 'ZH' ? '返回' : 'Back'}
+                            </button>
+                            <h2 className="text-lg font-bold text-slate-900 animate-pulse" id="doctors-list-title">
+                              {t.doctorsTitle}
+                            </h2>
+                          </div>
+                          <p className="text-xs text-slate-400 mt-1.5" id="doctors-list-subtitle">
+                            {t.doctorsSub}{' '}
+                            <span className="font-extrabold text-blue-600">
+                              {specialties.find(s => s.key === selectedCategoryKey)?.name[lang]}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full border border-emerald-100" id="dlh-count">
+                        {filteredDoctors.length} {lang === 'RU' ? 'Доступно' : lang === 'ZH' ? '位专家' : 'Experts'}
+                      </span>
+                    </div>
+
+                    {filteredDoctors.length === 0 ? (
+                      <div className="text-center py-12 text-slate-400" id="doctors-empty">
+                        <span>🏥</span>
+                        <p className="mt-2 font-medium">{t.noDoctors}</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-4 animate-fade-in" id="doctors-list-grid">
+                        {filteredDoctors.map(doctor => (
+                          <DoctorCard
+                            key={doctor.id}
+                            doctor={doctor}
+                            isSelected={selectedDoctor?.id === doctor.id}
+                            onSelect={() => handleSelectDoctor(doctor)}
+                            lang={lang}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  /* Once doctor is selected! Upper left corner has stacked list of doctors, middle/right has schedule */
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-8" id="split-booking-layout">
+                    
+                    {/* Left corner (col-span-4): doctor list stacked sequentially downwards */}
+                    <div className="md:col-span-4" id="doctors-sidebar-col">
+                      <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm space-y-4 sticky top-24" id="sidebar-docs-card">
+                        <div>
+                          <h3 className="text-sm font-extrabold text-slate-800 tracking-tight" id="sidebar-title">
+                            {t.doctorsTitle}
+                          </h3>
+                          <p className="text-[10px] text-slate-400 mt-0.5" id="sidebar-subtitle">
+                            {lang === 'RU' ? 'Выберите специалиста' : lang === 'ZH' ? '选择门诊专家' : 'Select Doctor'}
+                          </p>
+                        </div>
+
+                        <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1" id="sidebar-doctors-list">
+                          {filteredDoctors.map(doctor => {
+                            const isDocSelected = selectedDoctor?.id === doctor.id;
+                            return (
+                              <div
+                                key={doctor.id}
+                                onClick={() => handleSelectDoctor(doctor)}
+                                className={`p-2.5 rounded-2xl border transition-all cursor-pointer flex items-center gap-2.5 relative overflow-hidden ${
+                                  isDocSelected
+                                    ? 'border-blue-500 bg-blue-50/50 shadow-sm font-bold'
+                                    : 'border-slate-100 hover:border-slate-200 hover:bg-slate-50'
+                                }`}
+                                id={`sidebar-doc-card-${doctor.id}`}
+                              >
+                                <div className="w-9 h-9 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0 relative" id={`sidebar-avatar-cnt-${doctor.id}`}>
+                                  <img 
+                                    src={doctor.avatarUrl} 
+                                    alt={doctor.name} 
+                                    className="w-full h-full object-cover" 
+                                    referrerPolicy="no-referrer"
+                                    id={`sidebar-avatar-img-${doctor.id}`}
+                                  />
+                                  <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${doctor.status === 'online' ? 'bg-emerald-500' : 'bg-slate-300'}`} id={`sidebar-dot-${doctor.id}`}></span>
+                                </div>
+
+                                <div className="min-w-0 flex-1" id={`sidebar-text-cnt-${doctor.id}`}>
+                                  <p className={`text-xs text-slate-900 truncate leading-none ${isDocSelected ? 'font-extrabold' : 'font-medium'}`} id={`sidebar-name-${doctor.id}`}>
+                                    {doctor.name}
+                                  </p>
+                                  <p className="text-[9px] text-blue-600 truncate mt-1 block" id={`sidebar-title-lbl-${doctor.id}`}>
+                                    {doctor.title[lang]}
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Back to specialties selection button */}
+                        <div className="pt-2 border-t border-slate-100" id="sidebar-footer">
+                          <button
+                            onClick={() => {
+                              setSelectedCategoryKey(null);
+                              setSelectedDoctor(null);
+                              setSelectedTime(null);
+                            }}
+                            className="w-full py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[10px] font-bold uppercase tracking-wider rounded-xl border border-slate-200 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                            id="btn-back-to-categories"
+                          >
+                            ← {lang === 'RU' ? 'Все специальности' : lang === 'ZH' ? '所有科室' : 'All Specialties'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Middle/Center (col-span-8): Selected doctor schedule matrix */}
+                    <div className="md:col-span-8 animate-fade-in" id="schedule-picker-middle">
+                      <SchedulePicker
+                        doctor={selectedDoctor}
+                        selectedDate={selectedDate}
+                        selectedTime={selectedTime}
+                        onSelectDate={setSelectedDate}
+                        onSelectTime={setSelectedTime}
+                        onConfirm={handleBookingConfirmation}
+                        lang={lang}
+                      />
+                    </div>
+
+                  </div>
+                )}
+              </>
             )}
 
           </section>
